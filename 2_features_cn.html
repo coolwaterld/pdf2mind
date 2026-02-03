@@ -33,15 +33,6 @@
                 </li>
                 <li><button onclick="expand_all();">expand all</button></li>
             </ol>
-            <!-- <div>Edit</div>
-            <div>Style</div>
-            <ol type="A">
-                <li><button onclick="change_text_font();">change font</button></li>
-                <li><button onclick="change_text_color();">change color</button></li>
-                <li><button onclick="change_background_color();">change bg-color</button></li>
-                <li><button onclick="change_background_image();">change background</button></li>
-                <li><button onclick="change_text_style();">text style dialog</button></li>
-            </ol> -->
             <div>Theme</div>
             <ol type="A">
                 <li>
@@ -70,20 +61,12 @@
         <div id="jsmind_container"></div>
         <div id="context_menu" class="context-menu hidden" role="menu" aria-hidden="true">
             <button class="context-menu-item" data-action="add">Add Node</button>
+            <button class="context-menu-item" data-action="addImage">Add Image Node</button>
             <button class="context-menu-item" data-action="remove">Remove Node</button>
             <button class="context-menu-item" data-action="toggle">Expand/Collapse</button>
-            <button class="context-menu-item" data-action="addImage">Add Image Node</button>
             <button class="context-menu-item" data-action="style">Text Style</button>
         </div>
-        <div id="font_dialog_backdrop" class="dialog-backdrop hidden" aria-hidden="true"></div>
-        <div id="font_dialog" class="font-dialog hidden" role="dialog" aria-hidden="true">
-            <div class="font-dialog-title">选择字号</div>
-            <select id="font_dialog_select" class="font-dialog-select"></select>
-            <div class="font-dialog-actions">
-                <button id="font_dialog_apply">确定</button>
-                <button id="font_dialog_cancel">取消</button>
-            </div>
-        </div>
+
         <div id="style_dialog_backdrop" class="dialog-backdrop hidden" aria-hidden="true"></div>
         <div id="style_dialog" class="font-dialog hidden" role="dialog" aria-hidden="true">
             <div class="font-dialog-title">文本样式</div>
@@ -108,6 +91,7 @@
                 <button id="style_dialog_cancel">取消</button>
             </div>
         </div>
+
         <div style="display: none">
             <input class="file" type="file" id="image-chooser" accept="image/*" />
         </div>

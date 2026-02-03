@@ -274,14 +274,27 @@ function get_node_colors(nodeid) {
     }
     var nodeEl = document.querySelector('jmnode[nodeid="' + nodeid + '"]');
     if (nodeEl) {
-        var wasSelected = nodeEl.classList.contains('selected');
-        if (wasSelected) {
-            nodeEl.classList.remove('selected');
+        if (nodeEl.classList.contains('selected')) {
+            var probe = nodeEl.cloneNode(false);
+            probe.classList.remove('selected');
+            probe.style.backgroundColor = '';
+            probe.style.color = '';
+            probe.style.position = 'absolute';
+            probe.style.visibility = 'hidden';
+            probe.style.pointerEvents = 'none';
+            probe.style.left = '-9999px';
+            var parent = nodeEl.parentNode || document.body;
+            parent.appendChild(probe);
+            var probeStyle = window.getComputedStyle(probe);
+            var probeFg = normalize_color(probeStyle.color) || '#000000';
+            var probeBg = normalize_color(probeStyle.backgroundColor);
+            if (!probeBg || probeBg === 'transparent') {
+                probeBg = '#ffffff';
+            }
+            parent.removeChild(probe);
+            return { fg: probeFg, bg: probeBg };
         }
         var style = window.getComputedStyle(nodeEl);
-        if (wasSelected) {
-            nodeEl.classList.add('selected');
-        }
         var fg = normalize_color(style.color) || '#000000';
         var bg = normalize_color(style.backgroundColor);
         if (!bg || bg === 'transparent') {
