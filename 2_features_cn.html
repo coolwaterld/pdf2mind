@@ -18,19 +18,30 @@
                 <li><button onclick="save_file();">save file</button></li>
                 <li><button onclick="screen_shot();">save png</button></li>
             </ol>
-            <div>Edit</div>
+            <div>Adjusting</div>
             <ol type="A">
-                <li><button onclick="add_node();">add a node</button></li>
-                <li><button onclick="add_image_node();">add a image node</button></li>
-                <li><button onclick="remove_node();">remove node</button></li>
+                <li><button onclick="collapse_all();">collapse all</button></li>
+                <li>
+                    <button onclick="expand_to_level2();">
+                        expand to level 2
+                    </button>
+                </li>
+                <li>
+                    <button onclick="expand_to_level3();">
+                        expand to level 3
+                    </button>
+                </li>
+                <li><button onclick="expand_all();">expand all</button></li>
             </ol>
+            <!-- <div>Edit</div>
             <div>Style</div>
             <ol type="A">
                 <li><button onclick="change_text_font();">change font</button></li>
                 <li><button onclick="change_text_color();">change color</button></li>
                 <li><button onclick="change_background_color();">change bg-color</button></li>
                 <li><button onclick="change_background_image();">change background</button></li>
-            </ol>
+                <li><button onclick="change_text_style();">text style dialog</button></li>
+            </ol> -->
             <div>Theme</div>
             <ol type="A">
                 <li>
@@ -54,27 +65,49 @@
                     </select>
                 </li>
             </ol>
-            <div>Adjusting</div>
-            <ol type="A">
-                <li><button onclick="expand();">expand node</button></li>
-                <li><button onclick="collapse();">collapse node</button></li>
-                <li><button onclick="toggle();">toggle node</button></li>
-                <li>
-                    <button onclick="expand_to_level2();">
-                        expand to level 2
-                    </button>
-                </li>
-                <li>
-                    <button onclick="expand_to_level3();">
-                        expand to level 3
-                    </button>
-                </li>
-                <li><button onclick="expand_all();">expand all</button></li>
-                <li><button onclick="collapse_all();">collapse all</button></li>
-
-            </ol>
+           
         </div>
         <div id="jsmind_container"></div>
+        <div id="context_menu" class="context-menu hidden" role="menu" aria-hidden="true">
+            <button class="context-menu-item" data-action="add">Add Node</button>
+            <button class="context-menu-item" data-action="remove">Remove Node</button>
+            <button class="context-menu-item" data-action="toggle">Expand/Collapse</button>
+            <button class="context-menu-item" data-action="addImage">Add Image Node</button>
+            <button class="context-menu-item" data-action="style">Text Style</button>
+        </div>
+        <div id="font_dialog_backdrop" class="dialog-backdrop hidden" aria-hidden="true"></div>
+        <div id="font_dialog" class="font-dialog hidden" role="dialog" aria-hidden="true">
+            <div class="font-dialog-title">选择字号</div>
+            <select id="font_dialog_select" class="font-dialog-select"></select>
+            <div class="font-dialog-actions">
+                <button id="font_dialog_apply">确定</button>
+                <button id="font_dialog_cancel">取消</button>
+            </div>
+        </div>
+        <div id="style_dialog_backdrop" class="dialog-backdrop hidden" aria-hidden="true"></div>
+        <div id="style_dialog" class="font-dialog hidden" role="dialog" aria-hidden="true">
+            <div class="font-dialog-title">文本样式</div>
+            <label class="style-dialog-row">
+                <span class="style-dialog-label">字体</span>
+                <select id="style_dialog_font" class="font-dialog-select"></select>
+            </label>
+            <label class="style-dialog-row">
+                <span class="style-dialog-label">字号</span>
+                <select id="style_dialog_size" class="font-dialog-select"></select>
+            </label>
+            <label class="style-dialog-row">
+                <span class="style-dialog-label">文字颜色</span>
+                <input id="style_dialog_color" type="color" />
+            </label>
+            <label class="style-dialog-row">
+                <span class="style-dialog-label">背景色</span>
+                <input id="style_dialog_bg" type="color" />
+            </label>
+            <div class="font-dialog-actions">
+                <button id="style_dialog_apply">确定</button>
+                <button id="style_dialog_cancel">取消</button>
+            </div>
+        </div>
         <div style="display: none">
             <input class="file" type="file" id="image-chooser" accept="image/*" />
         </div>

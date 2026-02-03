@@ -1,4 +1,581 @@
 var _jm = null;
+var contextMenu = null;
+var contextMenuNodeId = null;
+var imageTargetNodeId = null;
+var fontDialog = null;
+var fontDialogBackdrop = null;
+var fontDialogSelect = null;
+var fontDialogApply = null;
+var fontDialogCancel = null;
+var fontDialogNodeId = null;
+var styleDialog = null;
+var styleDialogBackdrop = null;
+var styleDialogFont = null;
+var styleDialogSize = null;
+var styleDialogColor = null;
+var styleDialogBg = null;
+var styleDialogApply = null;
+var styleDialogCancel = null;
+var styleDialogNodeId = null;
+
+function is_root_node(nodeid) {
+    if (!_jm) {
+        return false;
+    }
+    var root = _jm.get_root();
+    return root && root.id === nodeid;
+}
+
+function add_node_to(nodeid) {
+    var parent_node = _jm.get_node(nodeid);
+    if (!parent_node) {
+        prompt_info('please select a node first.');
+        return;
+    }
+    var new_id = jsMind.util.uuid.newid();
+    var topic = '* Node_' + new_id.substr(new_id.length - 6) + ' *';
+    _jm.add_node(parent_node, new_id, topic);
+}
+
+
+
+function add_image_node_to(nodeid) {
+    if (!imageChooser) {
+        imageChooser = document.getElementById('image-chooser');
+    }
+    if (!imageChooser) {
+        prompt_info('image chooser not found');
+        return;
+    }
+    if (!nodeid) {
+        prompt_info('please select a node first.');
+        return;
+    }
+    var parent_node = _jm.get_node(nodeid);
+    if (!parent_node) {
+        prompt_info('please select a node first.');
+        return;
+    }
+
+    imageTargetNodeId = nodeid;
+    imageChooser.value = '';
+    imageChooser.focus();
+    imageChooser.click();
+}
+
+function toggle_node_by_id(nodeid) {
+    if (!nodeid) {
+        prompt_info('please select a node first.');
+        return;
+    }
+    _jm.toggle_node(nodeid);
+}
+
+function expand_node_by_id(nodeid) {
+    if (!nodeid) {
+        prompt_info('please select a node first.');
+        return;
+    }
+    _jm.expand_node(nodeid);
+}
+
+function collapse_node_by_id(nodeid) {
+    if (!nodeid) {
+        prompt_info('please select a node first.');
+        return;
+    }
+    _jm.collapse_node(nodeid);
+}
+
+function remove_node_by_id(nodeid) {
+    if (!nodeid) {
+        prompt_info('please select a node first.');
+        return;
+    }
+    if (is_root_node(nodeid)) {
+        prompt_info('can not remove root node');
+        return;
+    }
+    _jm.remove_node(nodeid);
+}
+
+function hide_context_menu() {
+    if (!contextMenu) {
+        return;
+    }
+    contextMenu.classList.add('hidden');
+    contextMenu.setAttribute('aria-hidden', 'true');
+    contextMenuNodeId = null;
+}
+
+function show_context_menu(x, y, nodeid) {
+    if (!contextMenu) {
+        return;
+    }
+    contextMenuNodeId = nodeid;
+
+    var removeButton = contextMenu.querySelector('[data-action="remove"]');
+    if (removeButton) {
+        removeButton.disabled = is_root_node(nodeid);
+    }
+
+    contextMenu.style.left = x + 'px';
+    contextMenu.style.top = y + 'px';
+    contextMenu.classList.remove('hidden');
+    contextMenu.setAttribute('aria-hidden', 'false');
+
+    var rect = contextMenu.getBoundingClientRect();
+    var maxX = window.innerWidth - rect.width - 8;
+    var maxY = window.innerHeight - rect.height - 8;
+    var nextX = Math.min(x, Math.max(8, maxX));
+    var nextY = Math.min(y, Math.max(8, maxY));
+    contextMenu.style.left = nextX + 'px';
+    contextMenu.style.top = nextY + 'px';
+}
+
+function init_context_menu() {
+    contextMenu = document.getElementById('context_menu');
+    if (!contextMenu) {
+        return;
+    }
+    var container = document.getElementById('jsmind_container');
+    if (!container) {
+        return;
+    }
+
+    container.addEventListener('contextmenu', function (event) {
+        var target = event.target;
+        var nodeEl = target ? target.closest('jmnode') : null;
+        if (!nodeEl) {
+            hide_context_menu();
+            return;
+        }
+        event.preventDefault();
+        var nodeid = nodeEl.getAttribute('nodeid');
+        if (nodeid) {
+            _jm.select_node(nodeid);
+            show_context_menu(event.clientX, event.clientY, nodeid);
+        }
+    });
+
+    document.addEventListener('click', function (event) {
+        if (!contextMenu.contains(event.target)) {
+            hide_context_menu();
+        }
+    });
+
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') {
+            hide_context_menu();
+        }
+    });
+
+    contextMenu.addEventListener('click', function (event) {
+        var item = event.target.closest('[data-action]');
+        if (!item || item.disabled) {
+            return;
+        }
+        var action = item.getAttribute('data-action');
+        var nodeid = contextMenuNodeId || get_selected_nodeid();
+        if (!nodeid) {
+            return;
+        }
+        if (action === 'add') {
+            add_node_to(nodeid);
+        } else if (action === 'remove') {
+            remove_node_by_id(nodeid);
+        } else if (action === 'toggle') {
+            toggle_node_by_id(nodeid);
+        } else if (action === 'expand') {
+            expand_node_by_id(nodeid);
+        } else if (action === 'collapse') {
+            collapse_node_by_id(nodeid);
+        } else if (action === 'addImage') {
+            add_image_node_to(nodeid);
+        } else if (action === 'style') {
+            if (!styleDialog) {
+                init_style_dialog();
+            }
+            if (styleDialog && styleDialogBackdrop && styleDialogFont) {
+                show_style_dialog(nodeid);
+            }
+        }
+        hide_context_menu();
+    });
+}
+
+function get_node_font_size(nodeid) {
+    var node = _jm ? _jm.get_node(nodeid) : null;
+    if (node && node.data && node.data['font-size']) {
+        var dataSize = parseInt(node.data['font-size'], 10);
+        if (Number.isFinite(dataSize) && dataSize > 0) {
+            return dataSize;
+        }
+    }
+    var nodeEl = document.querySelector('jmnode[nodeid="' + nodeid + '"]');
+    if (nodeEl) {
+        var size = parseInt(window.getComputedStyle(nodeEl).fontSize, 10);
+        if (Number.isFinite(size) && size > 0) {
+            return size;
+        }
+    }
+    return 28;
+}
+
+function apply_font_size(nodeid, size) {
+    if (!_jm) {
+        return;
+    }
+    var applied = false;
+    if (typeof _jm.set_node_font_style === 'function') {
+        _jm.set_node_font_style(nodeid, size);
+        applied = true;
+    }
+    if (typeof _jm.set_node_style === 'function') {
+        _jm.set_node_style(nodeid, { 'font-size': size });
+        applied = true;
+    }
+    var nodeEl = document.querySelector('jmnode[nodeid="' + nodeid + '"]');
+    if (nodeEl) {
+        nodeEl.style.fontSize = size + 'px';
+        applied = true;
+    }
+    var node = _jm.get_node(nodeid);
+    if (node) {
+        node.data = node.data || {};
+        node.data['font-size'] = size;
+    }
+    if (!applied) {
+        prompt_info('无法设置字号');
+    }
+}
+
+function get_node_font_family(nodeid) {
+    var node = _jm ? _jm.get_node(nodeid) : null;
+    if (node && node.data && node.data['font-family']) {
+        return node.data['font-family'];
+    }
+    var nodeEl = document.querySelector('jmnode[nodeid="' + nodeid + '"]');
+    if (nodeEl) {
+        var family = window.getComputedStyle(nodeEl).fontFamily || 'sans-serif';
+        return normalize_font_family(family);
+    }
+    return 'sans-serif';
+}
+
+function get_node_colors(nodeid) {
+    var node = _jm ? _jm.get_node(nodeid) : null;
+    if (node && node.data) {
+        var fg = node.data['foreground-color'];
+        var bg = node.data['background-color'];
+        if (fg || bg) {
+            return { fg: fg || '#000000', bg: bg || '#ffffff' };
+        }
+    }
+    var nodeEl = document.querySelector('jmnode[nodeid="' + nodeid + '"]');
+    if (nodeEl) {
+        var wasSelected = nodeEl.classList.contains('selected');
+        if (wasSelected) {
+            nodeEl.classList.remove('selected');
+        }
+        var style = window.getComputedStyle(nodeEl);
+        if (wasSelected) {
+            nodeEl.classList.add('selected');
+        }
+        var fg = normalize_color(style.color) || '#000000';
+        var bg = normalize_color(style.backgroundColor);
+        if (!bg || bg === 'transparent') {
+            bg = '#ffffff';
+        }
+        return { fg: fg, bg: bg };
+    }
+    return { fg: '#000000', bg: '#ffffff' };
+}
+
+function normalize_color(value) {
+    if (!value) {
+        return '';
+    }
+    if (value === 'transparent') {
+        return 'transparent';
+    }
+    if (value[0] === '#') {
+        return value;
+    }
+    var match = value.match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)/i);
+    if (!match) {
+        return value;
+    }
+    var r = parseInt(match[1], 10).toString(16).padStart(2, '0');
+    var g = parseInt(match[2], 10).toString(16).padStart(2, '0');
+    var b = parseInt(match[3], 10).toString(16).padStart(2, '0');
+    return '#' + r + g + b;
+}
+
+function normalize_font_family(value) {
+    if (!value) {
+        return 'sans-serif';
+    }
+    var first = value.split(',')[0].trim();
+    return first.replace(/^['"]|['"]$/g, '');
+}
+
+function apply_node_style(nodeid, fontFamily, color, background) {
+    var applied = false;
+    if (typeof _jm.set_node_color === 'function') {
+        _jm.set_node_color(nodeid, background || null, color || null);
+        applied = true;
+    }
+    var nodeEl = document.querySelector('jmnode[nodeid="' + nodeid + '"]');
+    if (nodeEl) {
+        if (fontFamily) {
+            nodeEl.style.fontFamily = fontFamily;
+        }
+        if (color) {
+            nodeEl.style.color = color;
+        }
+        if (background) {
+            nodeEl.style.backgroundColor = background;
+        }
+        applied = true;
+    }
+    var node = _jm.get_node(nodeid);
+    if (node) {
+        node.data = node.data || {};
+        if (fontFamily) {
+            node.data['font-family'] = fontFamily;
+        }
+        if (color) {
+            node.data['foreground-color'] = color;
+        }
+        if (background) {
+            node.data['background-color'] = background;
+        }
+    }
+    if (!applied) {
+        prompt_info('无法设置样式');
+    }
+}
+
+function ensure_font_option(size) {
+    if (!fontDialogSelect) {
+        return;
+    }
+    var existing = fontDialogSelect.querySelector('option[value="' + size + '"]');
+    if (!existing) {
+        var opt = document.createElement('option');
+        opt.value = String(size);
+        opt.textContent = String(size);
+        opt.setAttribute('data-temp', '1');
+        fontDialogSelect.appendChild(opt);
+    }
+}
+
+function clear_temp_font_options() {
+    if (!fontDialogSelect) {
+        return;
+    }
+    var temps = fontDialogSelect.querySelectorAll('option[data-temp="1"]');
+    temps.forEach(function (opt) {
+        opt.remove();
+    });
+}
+
+function show_font_dialog(nodeid) {
+    if (!fontDialog || !fontDialogBackdrop || !fontDialogSelect) {
+        return;
+    }
+    fontDialogNodeId = nodeid;
+    clear_temp_font_options();
+    var currentSize = get_node_font_size(nodeid);
+    ensure_font_option(currentSize);
+    fontDialogSelect.value = String(currentSize);
+    fontDialogBackdrop.classList.remove('hidden');
+    fontDialog.classList.remove('hidden');
+    fontDialogBackdrop.setAttribute('aria-hidden', 'false');
+    fontDialog.setAttribute('aria-hidden', 'false');
+}
+
+function hide_font_dialog() {
+    if (!fontDialog || !fontDialogBackdrop) {
+        return;
+    }
+    fontDialogBackdrop.classList.add('hidden');
+    fontDialog.classList.add('hidden');
+    fontDialogBackdrop.setAttribute('aria-hidden', 'true');
+    fontDialog.setAttribute('aria-hidden', 'true');
+    fontDialogNodeId = null;
+}
+
+function init_font_dialog() {
+    fontDialog = document.getElementById('font_dialog');
+    fontDialogBackdrop = document.getElementById('font_dialog_backdrop');
+    fontDialogSelect = document.getElementById('font_dialog_select');
+    fontDialogApply = document.getElementById('font_dialog_apply');
+    fontDialogCancel = document.getElementById('font_dialog_cancel');
+    if (!fontDialog || !fontDialogBackdrop || !fontDialogSelect || !fontDialogApply || !fontDialogCancel) {
+        return;
+    }
+
+    var sizes = [10, 12, 14, 16, 18, 20, 24, 28, 32, 36, 40, 48, 56, 64, 72];
+    fontDialogSelect.innerHTML = '';
+    sizes.forEach(function (size) {
+        var opt = document.createElement('option');
+        opt.value = String(size);
+        opt.textContent = String(size);
+        fontDialogSelect.appendChild(opt);
+    });
+
+    fontDialogApply.addEventListener('click', function () {
+        var nodeid = fontDialogNodeId || get_selected_nodeid();
+        if (!nodeid) {
+            hide_font_dialog();
+            return;
+        }
+        var size = parseInt(fontDialogSelect.value, 10);
+        if (!Number.isFinite(size) || size <= 0) {
+            prompt_info('字号无效');
+            return;
+        }
+        apply_font_size(nodeid, size);
+        hide_font_dialog();
+    });
+
+    fontDialogCancel.addEventListener('click', function () {
+        hide_font_dialog();
+    });
+
+    fontDialogBackdrop.addEventListener('click', function () {
+        hide_font_dialog();
+    });
+}
+
+function hide_style_dialog() {
+    if (!styleDialog || !styleDialogBackdrop) {
+        return;
+    }
+    styleDialogBackdrop.classList.add('hidden');
+    styleDialog.classList.add('hidden');
+    styleDialogBackdrop.setAttribute('aria-hidden', 'true');
+    styleDialog.setAttribute('aria-hidden', 'true');
+    styleDialogNodeId = null;
+}
+
+function show_style_dialog(nodeid) {
+    if (!styleDialog || !styleDialogBackdrop || !styleDialogFont || !styleDialogSize || !styleDialogColor || !styleDialogBg) {
+        return;
+    }
+    styleDialogNodeId = nodeid;
+    var family = get_node_font_family(nodeid);
+    ensure_style_font_option(family);
+    styleDialogFont.value = family;
+    var currentSize = get_node_font_size(nodeid);
+    ensure_style_size_option(currentSize);
+    styleDialogSize.value = String(currentSize);
+    var colors = get_node_colors(nodeid);
+    styleDialogColor.value = colors.fg;
+    styleDialogBg.value = colors.bg;
+    styleDialogBackdrop.classList.remove('hidden');
+    styleDialog.classList.remove('hidden');
+    styleDialogBackdrop.setAttribute('aria-hidden', 'false');
+    styleDialog.setAttribute('aria-hidden', 'false');
+}
+
+function init_style_dialog() {
+    styleDialog = document.getElementById('style_dialog');
+    styleDialogBackdrop = document.getElementById('style_dialog_backdrop');
+    styleDialogFont = document.getElementById('style_dialog_font');
+    styleDialogSize = document.getElementById('style_dialog_size');
+    styleDialogColor = document.getElementById('style_dialog_color');
+    styleDialogBg = document.getElementById('style_dialog_bg');
+    styleDialogApply = document.getElementById('style_dialog_apply');
+    styleDialogCancel = document.getElementById('style_dialog_cancel');
+    if (!styleDialog || !styleDialogBackdrop || !styleDialogFont || !styleDialogSize || !styleDialogColor || !styleDialogBg || !styleDialogApply || !styleDialogCancel) {
+        return;
+    }
+
+    var fonts = [
+        'Arial',
+        'Helvetica',
+        'Times New Roman',
+        'Georgia',
+        'Courier New',
+        'Verdana',
+        'Tahoma',
+        'Trebuchet MS',
+        'Impact',
+        'Comic Sans MS',
+        'sans-serif',
+        'serif',
+        'monospace',
+    ];
+    styleDialogFont.innerHTML = '';
+    fonts.forEach(function (name) {
+        var opt = document.createElement('option');
+        opt.value = name;
+        opt.textContent = name;
+        styleDialogFont.appendChild(opt);
+    });
+
+    var sizes = [10, 12, 14, 16, 18, 20, 24, 28, 32, 36, 40, 48, 56, 64, 72];
+    styleDialogSize.innerHTML = '';
+    sizes.forEach(function (size) {
+        var opt = document.createElement('option');
+        opt.value = String(size);
+        opt.textContent = String(size);
+        styleDialogSize.appendChild(opt);
+    });
+
+    styleDialogApply.addEventListener('click', function () {
+        var nodeid = styleDialogNodeId || get_selected_nodeid();
+        if (!nodeid) {
+            hide_style_dialog();
+            return;
+        }
+        var size = parseInt(styleDialogSize.value, 10);
+        if (Number.isFinite(size) && size > 0) {
+            apply_font_size(nodeid, size);
+        }
+        apply_node_style(nodeid, styleDialogFont.value, styleDialogColor.value, styleDialogBg.value);
+        hide_style_dialog();
+    });
+
+    styleDialogCancel.addEventListener('click', function () {
+        hide_style_dialog();
+    });
+
+    styleDialogBackdrop.addEventListener('click', function () {
+        hide_style_dialog();
+    });
+}
+
+function ensure_style_size_option(size) {
+    if (!styleDialogSize) {
+        return;
+    }
+    var existing = styleDialogSize.querySelector('option[value="' + size + '"]');
+    if (!existing) {
+        var opt = document.createElement('option');
+        opt.value = String(size);
+        opt.textContent = String(size);
+        opt.setAttribute('data-temp', '1');
+        styleDialogSize.appendChild(opt);
+    }
+}
+
+function ensure_style_font_option(name) {
+    if (!styleDialogFont || !name) {
+        return;
+    }
+    var existing = styleDialogFont.querySelector('option[value="' + name + '"]');
+    if (!existing) {
+        var opt = document.createElement('option');
+        opt.value = name;
+        opt.textContent = name;
+        opt.setAttribute('data-temp', '1');
+        styleDialogFont.appendChild(opt);
+    }
+}
 function open_empty() {
     var options = {
         container: 'jsmind_container',
@@ -18,6 +595,10 @@ function open_empty() {
     };
     _jm = new jsMind(options);
     _jm.show();
+
+    init_context_menu();
+    init_font_dialog();
+    init_style_dialog();
 }
 
 function open_json() {
@@ -172,7 +753,13 @@ imageChooser.addEventListener(
         // Read file here.
         var reader = new FileReader();
         reader.onloadend = function () {
-            var selected_node = _jm.get_selected_node();
+            var target_node = null;
+            if (imageTargetNodeId) {
+                target_node = _jm.get_node(imageTargetNodeId);
+            }
+            if (!target_node) {
+                target_node = _jm.get_selected_node();
+            }
             var nodeid = jsMind.util.uuid.newid();
             var topic = undefined;
             var data = {
@@ -180,9 +767,15 @@ imageChooser.addEventListener(
                 'width': '100',
                 'height': '100',
             };
-            var node = _jm.add_node(selected_node, nodeid, topic, data);
+            if (!target_node) {
+                prompt_info('please select a node first.');
+                imageTargetNodeId = null;
+                return;
+            }
+            var node = _jm.add_node(target_node, nodeid, topic, data);
             //var node = _jm.add_image_node(selected_node, nodeid, reader.result, 100, 100);
             //add_image_node:function(parent_node, nodeid, image, width, height, data, idx, direction, expanded){
+            imageTargetNodeId = null;
         };
 
         var file = imageChooser.files[0];
@@ -250,14 +843,49 @@ function remove_node() {
     _jm.remove_node(selected_id);
 }
 
-function change_text_font() {
+// function change_text_font() {
+//     var selected_id = get_selected_nodeid();
+//     if (!selected_id) {
+//         prompt_info('please select a node first.');
+//         return;
+//     }
+
+//     if (!fontDialog) {
+//         init_font_dialog();
+//     }
+//     if (fontDialog && fontDialogBackdrop && fontDialogSelect) {
+//         show_font_dialog(selected_id);
+//         return;
+//     }
+
+//     var input = prompt('请输入字号（如 12-72）', String(get_node_font_size(selected_id)));
+//     if (input === null) {
+//         return;
+//     }
+//     var size = parseInt(input, 10);
+//     if (!Number.isFinite(size) || size <= 0) {
+//         prompt_info('字号无效');
+//         return;
+//     }
+//     apply_font_size(selected_id, size);
+// }
+
+function change_text_style() {
     var selected_id = get_selected_nodeid();
     if (!selected_id) {
         prompt_info('please select a node first.');
         return;
     }
 
-    _jm.set_node_font_style(selected_id, 28);
+    if (!styleDialog) {
+        init_style_dialog();
+    }
+    if (styleDialog && styleDialogBackdrop && styleDialogFont) {
+        show_style_dialog(selected_id);
+        return;
+    }
+
+    prompt_info('style dialog not available');
 }
 
 function change_text_color() {
