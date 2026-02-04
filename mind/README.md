@@ -1,8 +1,15 @@
 # PDF2Mind - PDF转思维导图工具
 
 这是一个基于jsMind的网页应用，用于将PDF文档转换为思维导图（Mind Map）。
-python -m http.server 8000
-http://localhost:8000/2_features_cn.html
+~/projects/pdf2mind$ python -m http.server 8002
+http://localhost:8002/mind/2_features_cn.html
+
+才能访问"../PDFExtractor/extracted_images/Software-Architecture-Patterns/page_049_image_01.png"
+
+npx browser-sync start --server --files "2_features_cn.html, 2_features.js,2_features.css" --index "2_features_cn.html"
+http://localhost:3000/mind/2_features_cn.html
+
+
 ## 功能特性
 
 - 打开和保存思维导图文件

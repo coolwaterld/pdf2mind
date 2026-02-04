@@ -773,22 +773,38 @@ imageChooser.addEventListener(
             if (!target_node) {
                 target_node = _jm.get_selected_node();
             }
-            var nodeid = jsMind.util.uuid.newid();
-            var topic = undefined;
-            var data = {
-                'background-image': reader.result,
-                'width': '100',
-                'height': '100',
-            };
             if (!target_node) {
                 prompt_info('please select a node first.');
                 imageTargetNodeId = null;
                 return;
             }
-            var node = _jm.add_node(target_node, nodeid, topic, data);
-            //var node = _jm.add_image_node(selected_node, nodeid, reader.result, 100, 100);
-            //add_image_node:function(parent_node, nodeid, image, width, height, data, idx, direction, expanded){
-            imageTargetNodeId = null;
+
+            var img = new Image();
+            img.onload = function () {
+                var nodeid = jsMind.util.uuid.newid();
+                var topic = undefined;
+                var data = {
+                    'background-image': reader.result,
+                    'width': String(Math.round(img.width * 0.5)),
+                    'height': String(Math.round(img.height * 0.5)),
+                };
+
+                // 输出图片路径信息
+                var file = imageChooser.files[0];
+                if (file) {
+                    var imagePath = file.name;
+                    var imageSize = (file.size / 1024).toFixed(2) + ' KB';
+                    var imageType = file.type || 'unknown';
+                    // prompt_info('Image added: ' + imagePath + ' (' + imageSize + ', ' + imageType + ')');
+                    console.log('Image path:', imagePath);
+                    console.log('Original size:', img.width + 'x' + img.height);
+                    console.log('Scaled size:', data.width + 'x' + data.height);
+                }
+
+                _jm.add_node(target_node, nodeid, topic, data);
+                imageTargetNodeId = null;
+            };
+            img.src = reader.result;
         };
 
         var file = imageChooser.files[0];
